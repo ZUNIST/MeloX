@@ -1,0 +1,59 @@
+name: CI iOS unsigned build
+
+on:
+  push:
+    branches:
+      - "ci/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Build unsigned iOS IPA
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - name: Checkout / 检出代码
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode / 选择 Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          XCODE_APP=""
+          for candidate in /Applications/Xcode_27.1.app /Applications/Xcode_27.1.0.app /Applications/Xcode.app; do
+            if [[ -d "${candidate}" ]]; then
+              XCODE_APP="${candidate}"
+              break
+            fi
+          done
+
+          if [[ -z "${XCODE_APP}" ]]; then
+            echo "No supported Xcode installation found / 找不到可用的 Xcode"
+            exit 1
+          fi
+
+          sudo xcode-select -s "${XCODE_APP}/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build unsigned IPA / 构建未签名 IPA
+        shell: bash
+        env:
+          MELOX_WEBSITE_URL: https://melox.luoxe.cn/
+        run: bash ./build_ios_unsigned.sh
+
+      - name: Upload artifact / 上传产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: MeloX-iOS-unsigned
+          path: |
+            build/MeloX-iOS-unsigned.ipa
+            build/ReleaseNotes.json
+          if-no-files-found: error
+          retention-days: 7

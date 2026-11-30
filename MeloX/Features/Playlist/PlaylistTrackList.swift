@@ -4,6 +4,7 @@ struct PlaylistTrackList: View {
     let tracks: [Song]
     let sourceID: Int
     let showsArtwork: Bool
+    var showsIndexedArtwork = false
     var onRemoveSong: ((Song) -> Void)?
     var downloadSelection: MusicCollectionDownloadCoordinator?
     var highlightedSongID: Int?
@@ -22,6 +23,7 @@ struct PlaylistTrackList: View {
                         sourceID: sourceID,
                         index: index,
                         showsArtwork: showsArtwork,
+                        showsIndexedArtwork: showsIndexedArtwork,
                         downloadSelection: downloadSelection,
                         onRemoveSong: onRemoveSong,
                         isHighlighted: highlightedSongID == song.id
@@ -33,7 +35,7 @@ struct PlaylistTrackList: View {
                             .overlay(Color.primary.opacity(0.12))
                             .padding(
                                 .leading,
-                                (showsArtwork ? 80 : 66)
+                                (showsArtwork ? 80 : (showsIndexedArtwork ? 118 : 66))
                                     + (isSelectingDownloads ? 36 : 0)
                             )
                             .padding(.trailing, 20)
@@ -54,6 +56,7 @@ private struct PlaylistTrackRow: View {
     let sourceID: Int
     let index: Int
     let showsArtwork: Bool
+    let showsIndexedArtwork: Bool
     let downloadSelection: MusicCollectionDownloadCoordinator?
     let onRemoveSong: ((Song) -> Void)?
     let isHighlighted: Bool
@@ -109,7 +112,7 @@ private struct PlaylistTrackRow: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(song.name)
                             .font(.body)
-                            .lineLimit(showsArtwork ? 1 : 2)
+                            .lineLimit(showsArtwork || showsIndexedArtwork ? 1 : 2)
 
                         if showsArtwork && !usesWideTrackColumns {
                             Text(song.artistText)
@@ -243,7 +246,7 @@ private struct PlaylistTrackRow: View {
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
-        .padding(.vertical, showsArtwork ? 8 : 11)
+        .padding(.vertical, showsArtwork || showsIndexedArtwork ? 8 : 11)
         .background(
             isHighlighted ? Color.accentColor.opacity(0.16)
                 : isCurrentSong ? Color.primary.opacity(0.10) : .clear
@@ -267,6 +270,16 @@ private struct PlaylistTrackRow: View {
         if showsArtwork {
             ArtworkImage(url: song.album?.artworkURL, cornerRadius: 6)
                 .frame(width: 48, height: 48)
+        } else if showsIndexedArtwork {
+            HStack(spacing: 10) {
+                indexLabel(
+                    font: .subheadline,
+                    width: 28,
+                    alignment: .trailing
+                )
+
+                indexedArtworkThumbnail
+            }
         } else if isCurrentSong && !isSelectingDownloads {
             ZStack {
                 Circle()
@@ -283,18 +296,58 @@ private struct PlaylistTrackRow: View {
             .frame(width: 32, height: 32)
             .frame(width: 40)
         } else {
-            Text(
-                (index + 1).formatted(
-                    .number.locale(L10n.locale)
-                )
+            indexLabel(
+                font: .title3,
+                width: 40,
+                alignment: .center
             )
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(width: 40, alignment: .center)
         }
+    }
+
+    private func indexLabel(
+        font: Font,
+        width: CGFloat,
+        alignment: Alignment
+    ) -> some View {
+        Text(
+            (index + 1).formatted(
+                .number.locale(L10n.locale)
+            )
+        )
+            .font(font)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(width: width, alignment: alignment)
+    }
+
+    private var indexedArtworkThumbnail: some View {
+        ArtworkImage(url: song.album?.artworkURL, cornerRadius: 6)
+            .frame(width: 48, height: 48)
+            .overlay {
+                if isCurrentSong && !isSelectingDownloads {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Color.black.opacity(0.45))
+
+                        if player.isLoading {
+                            ProgressView()
+                                .controlSize(.mini)
+                                .tint(.white)
+                        } else {
+                            Image(
+                                systemName: player.isPlaying
+                                    ? "pause.fill"
+                                    : "play.fill"
+                            )
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                        }
+                    }
+                }
+            }
+            .accessibilityHidden(true)
     }
 
     private var usesWideTrackColumns: Bool {

@@ -70,6 +70,7 @@ struct PlaylistDetailContent: View {
                 tracks: filteredTracks,
                 sourceID: playlist.id,
                 showsArtwork: usesToplistLayout || UIDevice.current.userInterfaceIdiom == .pad,
+                showsIndexedArtwork: !usesToplistLayout,
                 loadingTitle: usesToplistLayout
                     ? L10n.string("ui.toplists.loading")
                     : L10n.string("ui.playlists.loading"),
@@ -109,6 +110,7 @@ struct MusicCollectionTrackContent: View {
     let tracks: [Song]
     let sourceID: Int
     let showsArtwork: Bool
+    var showsIndexedArtwork = false
     let loadingTitle: String
     let isLoading: Bool
     let failureMessage: String?
@@ -141,6 +143,7 @@ struct MusicCollectionTrackContent: View {
                         tracks: tracks,
                         sourceID: sourceID,
                         showsArtwork: showsArtwork,
+                        showsIndexedArtwork: showsIndexedArtwork,
                         onRemoveSong: onRemoveSong,
                         downloadSelection: downloadSelection,
                         highlightedSongID: highlightedSongID

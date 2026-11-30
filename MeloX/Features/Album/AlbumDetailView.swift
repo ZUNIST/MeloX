@@ -189,8 +189,13 @@ struct AlbumDetailView: View {
     }
 
     private var resolvedPalette: ArtworkDetailPalette {
-        artworkPalette
-            ?? .fallback(prefersDarkAppearance: systemColorScheme == .dark)
+        (
+            artworkPalette
+                ?? .fallback(
+                    prefersDarkAppearance: systemColorScheme == .dark
+                )
+        )
+        .resolved(for: systemColorScheme)
     }
 
     private var interfaceColorScheme: ColorScheme {
